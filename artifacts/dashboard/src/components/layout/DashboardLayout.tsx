@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, Link, useParams } from "wouter";
 import { useGetMe } from "@workspace/api-client-react";
 import { getGetMeQueryKey } from "@workspace/api-client-react";
@@ -26,18 +26,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const params = useParams();
   const guildId = params.guildId;
 
-  useEffect(() => {
-    // Check for session in URL
+  // Extract session from URL synchronously before any API hooks fire.
+  // useState initializer runs during render, before useEffect, so the token
+  // is in localStorage by the time useGetMe / useListGuilds make their first request.
+  const [_sessionInitialized] = useState(() => {
     const url = new URL(window.location.href);
     const session = url.searchParams.get("session");
     if (session) {
       localStorage.setItem("session_id", session);
       url.searchParams.delete("session");
       window.history.replaceState({}, "", url.toString());
-      // Refresh the page or set location to trigger remount
-      setLocation(url.pathname, { replace: true });
     }
-  }, [setLocation]);
+    return true;
+  });
+
+  useEffect(() => {
+    void _sessionInitialized; // suppress unused warning
+  }, [_sessionInitialized]);
 
   const { data: user, isLoading } = useGetMe({
     query: {
