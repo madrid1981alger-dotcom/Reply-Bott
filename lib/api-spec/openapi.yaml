@@ -1,22 +1,24 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Discord Bot Dashboard API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Discord OAuth2 authentication
+  - name: guilds
+    description: Guild management
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +26,331 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscordUser"
+        "401":
+          description: Unauthorized
+
+  /guilds:
+    get:
+      operationId: listGuilds
+      tags: [guilds]
+      summary: List manageable guilds
+      responses:
+        "200":
+          description: List of guilds
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Guild"
+
+  /guilds/{id}:
+    get:
+      operationId: getGuild
+      tags: [guilds]
+      summary: Get guild configuration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Guild configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuildConfig"
+        "404":
+          description: Not found
+    put:
+      operationId: updateGuild
+      tags: [guilds]
+      summary: Update guild configuration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuildConfigInput"
+      responses:
+        "200":
+          description: Updated guild configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuildConfig"
+
+  /guilds/{id}/stats:
+    get:
+      operationId: getGuildStats
+      tags: [guilds]
+      summary: Get guild statistics
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Guild stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuildStats"
+
+  /guilds/{id}/leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [guilds]
+      summary: Get XP leaderboard for a guild
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Leaderboard entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LeaderboardEntry"
+
+  /guilds/{id}/warnings:
+    get:
+      operationId: getWarnings
+      tags: [guilds]
+      summary: Get active warnings for a guild
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of warnings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Warning"
+
+  /guilds/{id}/tickets:
+    get:
+      operationId: getTickets
+      tags: [guilds]
+      summary: Get tickets for a guild
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of tickets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ticket"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    DiscordUser:
+      type: object
+      required: [id, username, discriminator]
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        discriminator:
+          type: string
+        avatar:
+          type: ["string", "null"]
+        banned:
+          type: boolean
+
+    Guild:
+      type: object
+      required: [id, name, owner, permissions, botAdded]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        icon:
+          type: ["string", "null"]
+        iconUrl:
+          type: ["string", "null"]
+        owner:
+          type: boolean
+        permissions:
+          type: string
+        botAdded:
+          type: boolean
+
+    GuildConfig:
+      type: object
+      required: [id, name, ownerId, prefix]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        ownerId:
+          type: string
+        prefix:
+          type: string
+        language:
+          type: string
+        welcomeChannelId:
+          type: ["string", "null"]
+        welcomeMessage:
+          type: ["string", "null"]
+        autoRoleId:
+          type: ["string", "null"]
+        antiSpam:
+          type: boolean
+        antiLinks:
+          type: boolean
+        antiProfanity:
+          type: boolean
+        levelingEnabled:
+          type: boolean
+        economyEnabled:
+          type: boolean
+        musicEnabled:
+          type: boolean
+
+    GuildConfigInput:
+      type: object
+      properties:
+        prefix:
+          type: string
+        language:
+          type: string
+        welcomeChannelId:
+          type: ["string", "null"]
+        welcomeMessage:
+          type: ["string", "null"]
+        autoRoleId:
+          type: ["string", "null"]
+        antiSpam:
+          type: boolean
+        antiLinks:
+          type: boolean
+        antiProfanity:
+          type: boolean
+        levelingEnabled:
+          type: boolean
+        economyEnabled:
+          type: boolean
+        musicEnabled:
+          type: boolean
+
+    GuildStats:
+      type: object
+      required: [members, warnings, openTickets, closedTickets]
+      properties:
+        members:
+          type: integer
+        warnings:
+          type: integer
+        openTickets:
+          type: integer
+        closedTickets:
+          type: integer
+
+    LeaderboardEntry:
+      type: object
+      required: [id, guildId, userId, xp, level, messageCount]
+      properties:
+        id:
+          type: string
+        guildId:
+          type: string
+        userId:
+          type: string
+        xp:
+          type: integer
+        level:
+          type: integer
+        balance:
+          type: integer
+        messageCount:
+          type: integer
+
+    Warning:
+      type: object
+      required: [id, guildId, userId, moderatorId, reason]
+      properties:
+        id:
+          type: integer
+        guildId:
+          type: string
+        userId:
+          type: string
+        moderatorId:
+          type: string
+        reason:
+          type: string
+        active:
+          type: boolean
+
+    Ticket:
+      type: object
+      required: [id, guildId, channelId, userId, subject, status]
+      properties:
+        id:
+          type: integer
+        guildId:
+          type: string
+        channelId:
+          type: string
+        userId:
+          type: string
+        subject:
+          type: string
+        status:
+          type: string
+        claimedBy:
+          type: ["string", "null"]
+        closedBy:
+          type: ["string", "null"]

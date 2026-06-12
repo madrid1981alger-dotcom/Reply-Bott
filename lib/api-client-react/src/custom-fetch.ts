@@ -358,6 +358,11 @@ export async function customFetch<T = unknown>(
     }
   }
 
+  const session = typeof window !== 'undefined' ? localStorage.getItem('session_id') : null;
+  if (session && !headers.has("authorization")) {
+    headers.set("authorization", `Bearer ${session}`);
+  }
+
   const requestInfo = { method, url: resolveUrl(input) };
 
   const response = await fetch(input, { ...init, method, headers });

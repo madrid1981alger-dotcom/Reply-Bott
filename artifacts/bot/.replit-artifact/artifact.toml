@@ -1,0 +1,13 @@
+kind = "api"
+previewPath = "/bot"
+title = "Discord Bot"
+version = "1.0.0"
+id = "discord-bot-service"
+
+[[services]]
+localPort = 3001
+name = "Discord Bot"
+paths = []
+
+[services.development]
+run = "pnpm --filter @workspace/bot run dev"
